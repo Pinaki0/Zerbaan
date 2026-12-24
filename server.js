@@ -144,19 +144,24 @@ function getAuthUser(req) {
 }
 
 function calculateCart(items, promoCode) {
+  let allProducts = products;
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "data", "store.json"), "utf8"));
+    if (Array.isArray(raw.products)) allProducts = [...raw.products, ...products];
+  } catch (e) {}
   let subtotal = 0;
   const orderItems = [];
   for (const item of items || []) {
-    const product = products.find(p => String(p.id) === String(item.id));
+    const product = allProducts.find(p => String(p.id) === String(item.id));
     if (!product || item.qty < 1) continue;
-    const lineTotal = product.price * item.qty;
+    const lineTotal = (Number(product.price) || 0) * item.qty;
     subtotal += lineTotal;
     orderItems.push({
       id: product.id,
-      name: product.name,
-      size: item.size || product.sizes[0],
+      name: product.title || product.name || "Product",
+      size: item.size || (Array.isArray(product.sizes) && product.sizes[0]) || "Standard",
       qty: item.qty,
-      price: product.price,
+      price: Number(product.price) || 0,
       lineTotal
     });
   }
