@@ -12,6 +12,14 @@ const USERS_FILE = path.join(__dirname, 'users.json');
 const SESSIONS_FILE = path.join(__dirname, 'sessions.json');
 
 app.use(express.json());
+app.use((req, res, next) => {
+  if (req.method === "GET" && (req.path === "/" || req.path.endsWith(".html"))) {
+    const ref = req.get("referer") || "direct";
+    const ua = (req.get("user-agent") || "").slice(0, 80);
+    console.log("[VISIT] " + new Date().toISOString() + " path=" + req.path + " ref=" + ref + " ua=" + ua);
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 const products = [
