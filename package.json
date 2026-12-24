@@ -1,0 +1,14 @@
+{
+  "name": "zerbaan",
+  "version": "1.0.0",
+  "description": "Zerbaan Modern E-Commerce Store",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^4.19.2",
+    "razorpay": "^2.9.9"
+  }
+}

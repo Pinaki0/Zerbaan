@@ -1,0 +1,92 @@
+[
+  {
+    "orderId": "ZRB-345744",
+    "razorpayOrderId": "order_UFkkTarH3mXCzt",
+    "txnId": "pay_UFkkYVWef8o1cD",
+    "status": "Paid & Confirmed",
+    "paymentMethod": "UPI",
+    "customer": {
+      "name": "Pinakshi Halder",
+      "phone": "7364898485",
+      "email": "pinakih25@gmail.com",
+      "address": "W"
+    },
+    "items": [
+      {
+        "id": 6,
+        "name": "Eclipse Polarized Shades",
+        "size": "Free Size",
+        "qty": 1,
+        "price": 999,
+        "lineTotal": 999
+      }
+    ],
+    "subtotal": 999,
+    "discountCode": null,
+    "discountAmount": 0,
+    "shipping": 99,
+    "total": 1098,
+    "createdAt": "2026-12-24T04:32:11.349Z",
+    "failureReason": null,
+    "updatedAt": "2026-12-24T04:32:31.126Z"
+  },
+  {
+    "orderId": "ZRB-110986",
+    "razorpayOrderId": "order_UFkj8naVLDbwGW",
+    "txnId": "pay_UFkjO9n81UoJGq",
+    "status": "Paid & Confirmed",
+    "paymentMethod": "UPI",
+    "customer": {
+      "name": "Pinakshi Halder",
+      "phone": "7364898485",
+      "email": "",
+      "address": "West Bengal"
+    },
+    "items": [
+      {
+        "id": 1,
+        "name": "Zerbaan Stealth Chrono",
+        "size": "40mm",
+        "qty": 1,
+        "price": 3499,
+        "lineTotal": 3499
+      }
+    ],
+    "subtotal": 3499,
+    "discountCode": null,
+    "discountAmount": 0,
+    "shipping": 0,
+    "total": 3499,
+    "createdAt": "2026-12-24T04:30:55.527Z",
+    "failureReason": null,
+    "updatedAt": "2026-12-24T04:31:24.951Z"
+  },
+  {
+    "orderId": "ZRB-964772",
+    "txnId": "COD-PENDING",
+    "status": "Confirmed (Cash on Delivery)",
+    "paymentMethod": "COD",
+    "customer": {
+      "name": "Pinaki",
+      "phone": "7364898485",
+      "email": "",
+      "address": "West Bengal"
+    },
+    "items": [
+      {
+        "id": 1,
+        "name": "Zerbaan Stealth Chrono",
+        "size": "40mm",
+        "qty": 1,
+        "price": 3499,
+        "lineTotal": 3499
+      }
+    ],
+    "subtotal": 3499,
+    "discountCode": null,
+    "discountAmount": 0,
+    "shipping": 0,
+    "total": 3499,
+    "createdAt": "2026-12-24T03:39:28.230Z"
+  }
+]

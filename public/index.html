@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Shop watches, apparel, earbuds, and lifestyle essentials at Zerbaan by Pinakshi & Co.">
+  <title>ZERBAAN — Modern Lifestyle Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=1798090759003" />
+</head>
+<body>
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <nav class="navbar">
+    <button class="menu-toggle-btn" id="openMenuBtn" aria-label="Menu">☰</button>
+    <div class="nav-right">
+      <button class="top-wish-btn" id="openWishBtn" aria-label="Wishlist">❤️ <span class="badge-count" id="wishBadge">0</span></button>
+      <button class="top-profile-btn" id="topProfileBtn">👤 Login</button>
+    </div>
+  </nav>
+
+  <aside class="side-menu" id="sideMenu">
+    <div class="drawer-head">
+      <h3>ZERBAAN</h3>
+      <button class="close-x" id="closeMenuBtn">&times;</button>
+    </div>
+    <div class="side-menu-links">
+      <button class="side-item" id="openProfileBtn">👤 Login</button>
+      <button class="side-item" id="openOrdersBtn">🧾 Orders</button>
+      <button class="side-item" id="openTrackBtn">📦 Track</button>
+      <button class="side-item" id="openCartBtn">
+        <span>🛒 Cart</span>
+        <span class="badge-count" id="cartBadge">0</span>
+      </button>
+    </div>
+  </aside>
+
+  <section class="hero">
+    <div class="hero-brand">ZERBAAN</div>
+    <div class="hero-subbrand">By PINAKSHI &amp; Co.</div>
+    <div class="hero-pill">⚡ NEW SEASON DROP • USE CODE ZERBAAN10</div>
+    <h1>Elevate Your Everyday with <span>Zerbaan</span></h1>
+    <p>Curated streetwear, precision timepieces, and next-gen audio essentials engineered with minimalist luxury.</p>
+    <div class="hero-cta">
+      <a href="#shop"><button class="btn-primary">Explore Collection</button></a>
+      <button class="btn-ghost" id="heroTrackBtn">Track an Order</button>
+    </div>
+  </section>
+
+
+  <section class="controls-wrap" id="shop">
+    <input type="text" class="search-bar" id="searchInput" placeholder="Search watches, hoodies, earbuds, sneakers..." />
+    <div class="pills" id="categoryPills"></div>
+  </section>
+
+  <main class="grid" id="productGrid"></main>
+
+  <footer>
+    <strong style="color:#fff; letter-spacing:0.12em;">ZERBAAN</strong><br>
+    Built for speed, style & seamless checkout. © 2026 Zerbaan Store.
+  </footer>
+
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Slide-over Cart Drawer -->
+  <aside class="drawer" id="cartDrawer">
+    <div class="drawer-head">
+      <h3>Your Bag</h3>
+      <button class="close-x" id="closeCartBtn">&times;</button>
+    </div>
+    <div class="shipping-bar">
+      <div id="shippingText">Add ₹1,999 more for FREE shipping</div>
+      <div class="progress-track"><div class="progress-fill" id="shippingFill"></div></div>
+    </div>
+    <div class="drawer-body">
+      <div id="cartList"></div>
+      <div class="promo-row">
+        <input type="text" id="promoInput" placeholder="Promo (ZERBAAN10)" />
+        <button class="btn-ghost" id="applyPromoBtn" style="padding:8px 14px;">Apply</button>
+      </div>
+      <div id="promoMsg" style="font-size:0.8rem; margin-top:6px;"></div>
+    </div>
+    <div class="drawer-foot">
+      <div class="summary-line"><span>Selected Subtotal</span><span id="sumSub">₹0</span></div>
+      <div class="summary-line" id="discountRow" style="display:none; color:#10b981;">
+        <span>Discount</span><span id="sumDisc">-₹0</span>
+      </div>
+      <div class="summary-line"><span>Shipping</span><span id="sumShip">₹0</span></div>
+      <div class="summary-total"><span>Total</span><span id="sumTotal">₹0</span></div>
+      <button class="btn-primary" id="checkoutBtn" style="width:100%;">Buy Selected Items →</button>
+    </div>
+  </aside>
+
+  <!-- Quick View Modal -->
+  <div class="modal" id="quickModal">
+    <div class="modal-card" id="quickBody"></div>
+  </div>
+
+  <!-- Phone + OTP Login / Profile Creation Modal -->
+  <div class="modal" id="authModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🔐 Login / Create Profile</h3>
+        <button class="close-x" id="closeAuthBtn">&times;</button>
+      </div>
+
+      <div id="authStepPhone">
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+          Verify your mobile number with OTP to save addresses and track your orders.
+        </p>
+        <input class="field" id="authPhoneInput" type="tel" maxlength="10" placeholder="Enter 10-digit Mobile Number" />
+        <button class="btn-primary" id="sendOtpBtn" style="width:100%;">Send OTP →</button>
+      </div>
+
+      <div id="authStepOtp" style="display:none;">
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:8px;">
+          Enter the 6-digit OTP sent to <strong id="otpPhoneDisplay" style="color:#fff;"></strong>
+        </p>
+        <div id="otpDevHint" style="background:rgba(139,92,246,0.15); border:1px solid var(--accent); padding:8px 12px; border-radius:10px; font-size:0.82rem; margin-bottom:10px; color:#c4b5fd;"></div>
+        <input class="field" id="otpInput" type="tel" maxlength="6" placeholder="Enter 6-digit OTP" />
+        <button class="btn-primary" id="verifyOtpBtn" style="width:100%; margin-bottom:8px;">Verify OTP ✓</button>
+        <button class="btn-ghost" id="changePhoneBtn" style="width:100%; padding:9px; font-size:0.82rem;">Change Number</button>
+      </div>
+
+      <div id="authStepProfile" style="display:none;">
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+          Almost done! Enter your name to complete your Zerbaan profile.
+        </p>
+        <input class="field" id="profileNameInput" placeholder="Your Full Name" />
+        <input class="field" id="profileEmailInput" type="email" placeholder="Email Address (optional)" />
+        <button class="btn-primary" id="saveProfileBtn" style="width:100%;">Save & Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Profile Modal -->
+  <div class="modal" id="profileModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>👤 My Profile</h3>
+        <button class="close-x" id="closeProfileBtn">&times;</button>
+      </div>
+      <div id="profileDetails" style="margin-bottom:16px;"></div>
+      <button class="btn-ghost" id="manageAddrBtn" style="width:100%; margin-bottom:10px;">📍 Manage Saved Addresses</button>
+      <button class="btn-ghost" id="logoutBtn" style="width:100%; border-color:var(--danger); color:var(--danger);">Logout</button>
+    </div>
+  </div>
+
+  <!-- Select or Add Delivery Address Modal -->
+  <div class="modal" id="addressModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📍 Delivery Address</h3>
+        <button class="close-x" id="closeAddressBtn">&times;</button>
+      </div>
+
+      <div id="savedAddressesList" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"></div>
+
+      <button type="button" class="btn-ghost" id="toggleNewAddrBtn" style="width:100%; margin-bottom:12px; font-size:0.85rem;">+ Add New Address</button>
+
+      <form id="newAddrForm" style="display:none; background:var(--bg); padding:12px; border-radius:12px; border:1px solid var(--border); margin-bottom:14px;">
+        <input class="field" id="addrLabel" placeholder="Label (Home, Office, etc.)" value="Home" required />
+        <input class="field" id="addrName" placeholder="Receiver Full Name" required />
+        <input class="field" id="addrPhone" type="tel" placeholder="Receiver Mobile Number" required />
+        <textarea class="field" id="addrLine" rows="2" placeholder="House/Flat No, Street, Landmark, City" required></textarea>
+        <input class="field" id="addrPin" type="tel" maxlength="6" placeholder="6-digit Pincode" required />
+        <button type="submit" class="btn-primary" style="width:100%; padding:10px;">Save Address</button>
+      </form>
+
+      <button class="btn-primary" id="continueToPayBtn" style="width:100%;">Deliver Here & Proceed to UPI →</button>
+    </div>
+  </div>
+
+  <!-- Pay by UPI App Modal -->
+  <div class="modal" id="payModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📲 Pay by UPI App</h3>
+        <button class="close-x" id="closePayBtn">&times;</button>
+      </div>
+
+      <div id="payFormWrap">
+        <div style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:0.8rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="color:var(--accent-2);">Delivering to:</strong>
+            <button type="button" id="changeAddrInPayBtn" style="background:none; border:none; color:var(--accent); cursor:pointer; font-size:0.78rem; font-weight:700;">Change</button>
+          </div>
+          <div id="paySelectedAddr" style="color:var(--muted);"></div>
+        </div>
+
+        <form id="payForm">
+          <div class="pay-panel active" id="panel-UPI_APP">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:0.82rem;">
+              <div>
+                Pay <strong id="upiAmtLabel" style="color:#fff;">₹0</strong> to<br>
+                <strong id="upiIdLabel" style="color:var(--accent-2);">7364898485@ybl</strong>
+              </div>
+              <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:0.75rem;" onclick="copyUpiId()">📋 Copy UPI</button>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+              <button type="button" class="btn-ghost" style="padding:10px; font-size:0.84rem; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="launchUpiApp('gpay')">
+                <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                <span>Google Pay</span>
+              </button>
+
+              <button type="button" class="btn-ghost" style="padding:10px; font-size:0.84rem; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="launchUpiApp('phonepe')">
+                <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+                  <circle cx="24" cy="24" r="24" fill="#5F259F"/>
+                  <text x="24" y="33" text-anchor="middle" fill="#FFFFFF" font-size="25" font-weight="700" font-family="sans-serif">पे</text>
+                </svg>
+                <span>PhonePe</span>
+              </button>
+
+              <button type="button" class="btn-ghost" style="padding:10px; font-size:0.84rem; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="launchUpiApp('paytm')">
+                <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
+                  <rect width="48" height="48" rx="10" fill="#FFFFFF"/>
+                  <text x="24" y="30" text-anchor="middle" font-size="13" font-weight="800" font-family="sans-serif"><tspan fill="#002970">Pay</tspan><tspan fill="#00BAF2">tm</tspan></text>
+                </svg>
+                <span>Paytm</span>
+              </button>
+
+              <button type="button" class="btn-ghost" style="padding:10px; font-size:0.84rem; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="launchUpiApp('any')">
+                <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+                  <polygon points="8,8 24,24 8,40 16,40 32,24 16,8" fill="#F37021"/>
+                  <polygon points="20,8 36,24 20,40 28,40 44,24 28,8" fill="#097939"/>
+                </svg>
+                <span>Any UPI App</span>
+              </button>
+            </div>
+
+            <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">
+              After paying in your UPI app, paste the 12-digit UTR / Transaction ID below:
+            </div>
+            <input class="field" id="upiUtr" placeholder="Enter 12-digit UTR / Ref ID" required style="margin-bottom:0;" />
+          </div>
+
+          <button type="submit" class="btn-primary" id="payNowBtn" style="width:100%;">Confirm UPI Payment</button>
+        </form>
+      </div>
+
+      <div id="payStatusWrap" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Order Tracking Modal -->
+  <div class="modal" id="trackModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📦 Track Order</h3>
+        <button class="close-x" id="closeTrackBtn">&times;</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:6px;">Select an Order</label>
+        <select class="field" id="trackSelect" style="margin-bottom:8px;">
+          <option value="">Loading orders...</option>
+        </select>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <input class="field" id="trackInput" placeholder="Or enter Order ID (e.g. ZRB-123456)" style="margin:0;" />
+        <button class="btn-primary" id="trackSearchBtn" style="padding:10px 16px;">Track</button>
+      </div>
+      <div id="trackResult" style="font-size:0.9rem; color:var(--muted);"></div>
+    </div>
+  </div>
+
+  <!-- My Orders Modal -->
+  <div class="modal" id="ordersModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🧾 My Orders</h3>
+        <button class="close-x" id="closeOrdersBtn">&times;</button>
+      </div>
+      <div id="ordersList" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+
+  
+  <!-- Wishlist Modal -->
+  <div class="modal" id="wishModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>❤️ My Wishlist</h3>
+        <button class="close-x" id="closeWishBtn">&times;</button>
+      </div>
+      <div id="wishListBody" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js?v=1798090759003"></script>
+</body>
+</html>
