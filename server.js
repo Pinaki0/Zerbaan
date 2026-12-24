@@ -147,7 +147,7 @@ function calculateCart(items, promoCode) {
   let subtotal = 0;
   const orderItems = [];
   for (const item of items || []) {
-    const product = products.find(p => p.id === item.id);
+    const product = products.find(p => String(p.id) === String(item.id));
     if (!product || item.qty < 1) continue;
     const lineTotal = product.price * item.qty;
     subtotal += lineTotal;

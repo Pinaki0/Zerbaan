@@ -6,7 +6,7 @@
     if (!form) return;
     const utr = document.getElementById("upiUtr");
     if (utr) {
-      utr.removeAttribute("required");
+      utr.removeAttribute("required"); utr.removeAttribute("pattern"); utr.removeAttribute("minlength"); utr.removeAttribute("maxlength");
       if (utr.parentElement) utr.parentElement.style.display = "none";
     }
     const upiId = document.getElementById("upiIdLabel");
@@ -58,7 +58,7 @@
           contact: (typeof currentUser !== "undefined" && currentUser?.phone) || ""
         },
         theme: { color: "#7c3aed" },
-        handler: async function (response) {
+        handler: async function (response) { try {
           const vRes = await fetch("/api/razorpay/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -69,7 +69,7 @@
           const utr = document.getElementById("upiUtr");
           if (utr) utr.value = response.razorpay_payment_id;
           rzpVerified = true;
-          e.target.requestSubmit();
+          const f = document.getElementById("payForm"); if (f) f.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); } catch (err) { alert("Order save error: " + err.message); }
         }
       });
       rzp.open();
