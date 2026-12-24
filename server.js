@@ -163,7 +163,7 @@ function calculateCart(items, promoCode) {
   const code = (promoCode || '').trim().toUpperCase();
   const discountPercent = promoCodes[code] || 0;
   const discountAmount = Math.round((subtotal * discountPercent) / 100);
-  const shipping = subtotal === 0 || subtotal >= 1999 ? 0 : 99;
+  const shipping = 0;
   const total = subtotal - discountAmount + shipping;
   return { orderItems, subtotal, discountCode: discountPercent ? code : null, discountAmount, shipping, total };
 }

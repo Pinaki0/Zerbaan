@@ -117,7 +117,7 @@ function getTotals() {
     if (p) subtotal += p.price * item.qty;
   });
   const discount = appliedPromo ? Math.round((subtotal * appliedPromo.discountPercent) / 100) : 0;
-  const shipping = subtotal === 0 || subtotal >= 1999 ? 0 : 99;
+  const shipping = 0;
   const total = subtotal - discount + shipping;
   return { subtotal, discount, shipping, total };
 }
@@ -240,8 +240,8 @@ function renderCart() {
 
   const freeThreshold = 1999;
   const pct = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
-  document.getElementById('shippingFill').style.width = pct + '%';
-  document.getElementById('shippingText').textContent = subtotal >= freeThreshold
+  document.getElementById('shippingFill').style.width = '100%';
+  document.getElementById('shippingText').textContent = true
     ? '🎉 You unlocked FREE Express Shipping!'
     : `Add ₹${Math.max(0, freeThreshold - subtotal)} more for FREE shipping`;
 
