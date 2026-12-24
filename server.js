@@ -374,7 +374,7 @@ app.post("/api/track", (req, res) => {
   console.log("[CLICK] " + new Date().toISOString() + " event=" + event + " label=" + String(label).slice(0, 60) + " path=" + String(path).slice(0, 60));
   res.status(204).end();
 });
-
+require("./adminRoutes")(app);
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`⚡ Zerbaan Store running at http://localhost:${PORT}`);
 });
