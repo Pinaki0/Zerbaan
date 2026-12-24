@@ -391,6 +391,39 @@ app.post("/api/track", (req, res) => {
 });
 require("./adminRoutes")(app);
 require("./userRoutes")(app);
+
+const Razorpay = require("razorpay");
+
+const razorpay = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID || "rzp_test_placeholder",
+  key_secret: process.env.RAZORPAY_KEY_SECRET || "secret_placeholder"
+});
+
+app.post("/api/razorpay/create-order", async (req, res) => {
+  try {
+    const amount = Math.round(Number(req.body.amount || 0) * 100);
+    if (!amount || amount < 100) return res.status(400).json({ error: "Invalid amount" });
+    const order = await razorpay.orders.create({
+      amount,
+      currency: "INR",
+      receipt: "zerbaan_" + Date.now()
+    });
+    res.json({ orderId: order.id, amount: order.amount, keyId: process.env.RAZORPAY_KEY_ID });
+  } catch (err) {
+    console.error("RZP ERR:", err); res.status(500).json({ error: err?.error?.description || err?.message || "Razorpay auth failed" });
+  }
+});
+
+app.post("/api/razorpay/verify", (req, res) => {
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+  const expected = crypto
+    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "")
+    .update(razorpay_order_id + "|" + razorpay_payment_id)
+    .digest("hex");
+  if (expected === razorpay_signature) return res.json({ verified: true });
+  res.status(400).json({ verified: false, error: "Invalid signature" });
+});
+
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`⚡ Zerbaan Store running at http://localhost:${PORT}`);
 });
