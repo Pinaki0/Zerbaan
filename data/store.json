@@ -1,0 +1,43 @@
+{
+  "products": [
+    {
+      "id": "my1sqzka",
+      "title": "Leather Jacket Black",
+      "price": 4500,
+      "category": "Winter Wear",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "stock": 60,
+      "description": "Pink Shirt with good quality",
+      "imageUrl": "/uploads/prod-1798130964103.jpg",
+      "createdAt": "2026-12-24T16:49:24.106Z",
+      "images": [
+        "/uploads/prod-1798130964103.jpg",
+        "/uploads/prod-1798132007552-0.png"
+      ]
+    },
+    {
+      "id": "my1sm980",
+      "title": "Blazer",
+      "price": 5000,
+      "category": "Party Wear",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "stock": 60,
+      "description": "Great black blazer party wear",
+      "imageUrl": "/uploads/prod-1798130743339.jpg",
+      "createdAt": "2026-12-24T16:45:43.344Z"
+    }
+  ],
+  "orders": [],
+  "buyers": [],
+  "returns": []
+}

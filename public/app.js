@@ -179,7 +179,7 @@ function renderProducts() {
     <article class="card" style="animation-delay:${idx * 0.06}s">
       <div class="card-visual" style="background:${p.gradient}" onclick="openQuickView(${p.id})">
         <span class="card-badge">${p.badge}</span>
-        <button class="wish-btn ${wishlist.includes(p.id) ? 'active' : ''}" onclick="toggleWish(${p.id}, event)">♥</button>
+        <button class="wish-btn ${wishlist.includes(p.id) ? 'active' : ''}" onclick="toggleWish('${p.id}', event)">♥</button>
         ${p.image ? `<img src="${p.image}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;display:block;">` : `<span class="emoji">${p.emoji}</span>`}
       </div>
       <div class="card-body">
@@ -191,7 +191,7 @@ function renderProducts() {
             <span class="price-now">₹${p.price}</span>
             <span class="price-old">₹${p.oldPrice}</span>
           </div>
-          <button class="add-btn" onclick="addToCart(${p.id})">+ Add</button>
+          <div style="display:flex;gap:6px;"><button class="add-btn" style="flex:1;" onclick="addToCart('${p.id}')">+ Add</button><button class="add-btn" style="flex:1;background:#10b981;color:#fff;" onclick="buyNow('${p.id}')">Buy Now</button></div>
         </div>
       </div>
     </article>
@@ -827,7 +827,7 @@ function renderWishlist() {
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-        <button class="add-btn" style="padding:6px 10px; font-size:0.75rem;" onclick="addToCart(${p.id})">+ Cart</button>
+        <button class="add-btn" style="padding:6px 10px; font-size:0.75rem;" onclick="addToCart('${p.id}')">+ Cart</button>
         <button type="button" style="background:none; border:none; color:var(--danger); font-size:1rem; cursor:pointer; padding:4px;" onclick="removeFromWishlist(${p.id})">✕</button>
       </div>
     </div>
@@ -879,3 +879,9 @@ document.addEventListener("click", (e) => {
     fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true }).catch(() => {});
   }
 });
+
+window.buyNow = function(id) {
+  addToCart(id);
+  const btn = document.getElementById("openCartBtn");
+  if (btn) btn.click();
+};

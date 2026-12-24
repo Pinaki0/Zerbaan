@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zerbaan Admin</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --danger: #ef4444; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    h1, h2 { margin: 0 0 12px; font-weight: 600; }
+    .card { background: var(--card); padding: 16px; border-radius: 12px; margin-bottom: 16px; }
+    input, textarea, select, button { width: 100%; padding: 10px 12px; margin: 6px 0 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 15px; }
+    button { background: var(--accent); color: #0f172a; font-weight: 600; border: none; cursor: pointer; }
+    button.danger { background: var(--danger); color: white; }
+    button.secondary { background: #334155; color: var(--text); }
+    .hidden { display: none !important; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; }
+    .tabs button { flex: 1; white-space: nowrap; margin: 0; padding: 10px; background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .tabs button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .item { border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #0f172a; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: #334155; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #334155; }
+    #preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: 8px; display: none; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="card" style="max-width:420px;margin:40px auto;">
+    <h2>Zerbaan Admin Login</h2>
+    <p class="muted">Store manager access only</p>
+    <input id="loginUser" placeholder="Username" autocomplete="username" />
+    <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password" />
+    <button onclick="login()">Sign In</button>
+    <p id="loginErr" class="muted" style="color:var(--danger);"></p>
+  </div>
+  <div id="dashView" class="hidden" style="max-width:720px;margin:0 auto;">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+      <h1>Zerbaan Admin</h1>
+      <button class="secondary" style="width:auto;margin:0;padding:8px 14px;" onclick="logout()">Logout</button>
+    </div>
+    <div class="tabs">
+      <button id="tab-products" class="active" onclick="showTab('products')">Products</button>
+      <button id="tab-orders" onclick="showTab('orders')">Orders</button>
+      <button id="tab-buyers" onclick="showTab('buyers')">Buyers</button>
+      <button id="tab-returns" onclick="showTab('returns')">Returns</button>
+    </div>
+    <div id="pane-products">
+      <div class="card">
+        <h2>Add New Product</h2>
+        <input id="pTitle" placeholder="Product Name" />
+        <input id="pPrice" type="number" placeholder="Price (INR)" />
+        <input id="pCategory" placeholder="Category" />
+        <input id="pSizes" placeholder="Sizes (comma separated)" value="S, M, L, XL" />
+        <input id="pStock" type="number" placeholder="Stock Quantity" value="10" />
+        <textarea id="pDesc" rows="2" placeholder="Description..."></textarea>
+        <input id="pImage" type="file" accept="image/*" onchange="previewImg(event)" />
+        <img id="preview" alt="Preview" />
+        <button id="saveProdBtn" onclick="addProduct()">Save Product</button>
+        <p id="prodMsg" class="muted"></p>
+      </div>
+      <div class="card"><h2>All Products</h2><div id="productsList" class="muted">Loading...</div></div>
+    </div>
+    <div id="pane-orders" class="hidden"><div class="card"><h2>Orders</h2><div id="ordersList" class="muted">Loading...</div></div></div>
+    <div id="pane-buyers" class="hidden"><div class="card"><h2>Buyers</h2><div id="buyersList" class="muted">Loading...</div></div></div>
+    <div id="pane-returns" class="hidden"><div class="card"><h2>Returns</h2><div id="returnsList" class="muted">Loading...</div></div></div>
+  </div>
+<script>
+let token = localStorage.getItem("zb_admin_token") || "";
+let imageDataUrl = "";
+function headers() { return { "Content-Type": "application/json", "Authorization": "Bearer " + token }; }
+async function api(url, opts = {}) {
+  const res = await fetch(url, { ...opts, headers: { ...headers(), ...(opts.headers || {}) } });
+  if (res.status === 401) { logout(); throw new Error("Session expired. Sign in again."); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
+  return data;
+}
+function showTab(name) {
+  ["products", "orders", "buyers", "returns"].forEach(t => {
+    document.getElementById("pane-" + t).classList.toggle("hidden", t !== name);
+    document.getElementById("tab-" + t).classList.toggle("active", t === name);
+  });
+  if (name === "products") loadProducts();
+  if (name === "orders") loadOrders();
+  if (name === "buyers") loadBuyers();
+  if (name === "returns") loadReturns();
+}
+async function login() {
+  const username = document.getElementById("loginUser").value.trim();
+  const password = document.getElementById("loginPass").value;
+  document.getElementById("loginErr").textContent = "";
+  try {
+    const res = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Login failed");
+    token = data.token;
+    localStorage.setItem("zb_admin_token", token);
+    enterDash();
+  } catch (e) { document.getElementById("loginErr").textContent = e.message; }
+}
+function logout() {
+  token = ""; localStorage.removeItem("zb_admin_token");
+  document.getElementById("dashView").classList.add("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+}
+function enterDash() {
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("dashView").classList.remove("hidden");
+  showTab("products");
+}
+function previewImg(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 1200;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      imageDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      const prev = document.getElementById("preview");
+      prev.src = imageDataUrl; prev.style.display = "block";
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+async function addProduct() {
+  const btn = document.getElementById("saveProdBtn");
+  const msg = document.getElementById("prodMsg");
+  const payload = {
+    title: document.getElementById("pTitle").value.trim(),
+    price: Number(document.getElementById("pPrice").value || 0),
+    category: document.getElementById("pCategory").value.trim() || "General",
+    sizes: document.getElementById("pSizes").value.split(",").map(s => s.trim()).filter(Boolean),
+    stock: Number(document.getElementById("pStock").value || 0),
+    description: document.getElementById("pDesc").value.trim(),
+    imageDataUrl
+  };
+  if (!payload.title || !payload.price) {
+    msg.textContent = "Enter product name and price.";
+    return;
+  }
+  btn.disabled = true;
+  msg.textContent = "Saving...";
+  try {
+    await api("/api/admin/products", { method: "POST", body: JSON.stringify(payload) });
+    ["pTitle","pPrice","pDesc","pImage"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("preview").style.display = "none";
+    imageDataUrl = "";
+    msg.textContent = "Saved.";
+    loadProducts();
+  } catch (e) {
+    msg.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function deleteProduct(id) {
+  if (!confirm("Delete this product?")) return;
+  await api("/api/admin/products/" + id, { method: "DELETE" }); loadProducts();
+}
+async function loadProducts() {
+  const { products } = await api("/api/admin/products");
+  const el = document.getElementById("productsList");
+  if (!products.length) return el.innerHTML = "<p class='muted'>No products yet.</p>";
+  el.innerHTML = products.map(p => `<div class="item"><div class="row">${p.imageUrl ? `<img src="${p.imageUrl}">` : `<img src="">`}<div style="flex:1;"><strong>${p.title}</strong> <span class="badge">₹${p.price}</span><div class="muted">${p.category} • Stock: ${p.stock} • ${(p.sizes||[]).join(", ")}</div></div><button class="danger" style="width:auto;margin:0;padding:6px 10px;" onclick="deleteProduct('${p.id}')">Del</button></div></div>`).join("");
+}
+async function loadOrders() {
+  const { orders } = await api("/api/admin/orders");
+  const el = document.getElementById("ordersList");
+  if (!orders.length) return el.innerHTML = "<p class='muted'>No orders yet.</p>";
+  el.innerHTML = orders.map(o => `<div class="item"><div><strong>Order #${o.id}</strong> — ₹${o.total||0} <span class="badge">${o.status}</span></div><div class="muted">${o.buyerName||"—"} (${o.phone||"—"}) • ${o.address||""}</div><select onchange="updateOrder('${o.id}',this.value)">${["Pending","Packed","Shipped","Delivered","Cancelled"].map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></div>`).join("");
+}
+async function updateOrder(id, status) { await api("/api/admin/orders/" + id, { method: "PATCH", body: JSON.stringify({ status }) }); loadOrders(); }
+async function loadBuyers() {
+  const { buyers } = await api("/api/admin/buyers");
+  const el = document.getElementById("buyersList");
+  if (!buyers.length) return el.innerHTML = "<p class='muted'>No buyers recorded yet.</p>";
+  el.innerHTML = buyers.map(b => `<div class="item"><strong>${b.name||"Customer"}</strong> — ${b.phone||"No phone"}<div class="muted">${b.email||""} ${b.address?"• "+b.address:""}</div></div>`).join("");
+}
+async function loadReturns() {
+  const { returns } = await api("/api/admin/returns");
+  const el = document.getElementById("returnsList");
+  if (!returns.length) return el.innerHTML = "<p class='muted'>No return requests yet.</p>";
+  el.innerHTML = returns.map(r => `<div class="item"><div><strong>Return #${r.id}</strong> (Order #${r.orderId||"—"}) <span class="badge">${r.status}</span></div><div class="muted">Reason: ${r.reason||"—"}</div><select onchange="updateReturn('${r.id}',this.value)">${["Requested","Approved","Item Received","Refunded","Rejected"].map(s=>`<option value="${s}" ${r.status===s?"selected":""}>${s}</option>`).join("")}</select></div>`).join("");
+}
+async function updateReturn(id, status) { await api("/api/admin/returns/" + id, { method: "PATCH", body: JSON.stringify({ status }) }); loadReturns(); }
+if (token) enterDash();
+</script>
+
+<script>
+async function compressImageFile(file, maxWidth = 1000, quality = 0.75) {
+  const dataUrl = await new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+  const img = await new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = rej;
+    i.src = dataUrl;
+  });
+  const scale = Math.min(1, maxWidth / img.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+</script>
+<script src="/admin-edit.js"></script>
+</body>
+</html>

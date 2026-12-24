@@ -11,7 +11,7 @@ const ORDERS_FILE = path.join(__dirname, 'orders.json');
 const USERS_FILE = path.join(__dirname, 'users.json');
 const SESSIONS_FILE = path.join(__dirname, 'sessions.json');
 
-app.use(express.json());
+app.use(express.json({ limit: "25mb" }));
 app.use((req, res, next) => {
   if (req.method === "GET" && (req.path === "/" || req.path.endsWith(".html"))) {
     const ref = req.get("referer") || "direct";
@@ -169,7 +169,22 @@ function calculateCart(items, promoCode) {
 }
 
 // --- PUBLIC CONFIG & PRODUCTS ---
-app.get('/api/products', (req, res) => res.json(products));
+app.get("/api/products", (req, res) => {
+  try {
+    const raw = JSON.parse(fs.readFileSync(require("path").join(__dirname, "data", "store.json"), "utf8"));
+    const list = (raw.products || []).map(p => ({
+      ...p,
+      name: p.title || p.name || "Product",
+      desc: p.description || p.desc || "",
+      image: p.imageUrl || p.image || "",
+      badge: p.badge || "New",
+      rating: p.rating || 4.8,
+      oldPrice: p.oldPrice || Math.round((Number(p.price) || 0) * 1.25)
+    }));
+    if (list.length) return res.json(list);
+  } catch (e) {}
+  return res.json([]);
+});
 
 app.get('/api/upi-config', (req, res) => {
   res.json({
@@ -375,6 +390,7 @@ app.post("/api/track", (req, res) => {
   res.status(204).end();
 });
 require("./adminRoutes")(app);
+require("./userRoutes")(app);
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`⚡ Zerbaan Store running at http://localhost:${PORT}`);
 });
