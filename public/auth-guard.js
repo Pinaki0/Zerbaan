@@ -1,7 +1,6 @@
 (function () {
   function isLoggedIn() {
-    if (typeof currentUser !== "undefined" && currentUser) return true;
-    return false;
+    return typeof currentUser !== "undefined" && Boolean(currentUser);
   }
 
   function openLoginPopup() {
@@ -27,10 +26,15 @@
     const txt = (btn.textContent || "").trim().toLowerCase();
     const cls = String(btn.className || "").toLowerCase();
 
+    const isTopCartOrWish =
+      Boolean(btn.querySelector("#cartBadge, #wishBadge")) ||
+      /cart|wish/i.test(id);
+
     const isProtected =
+      isTopCartOrWish ||
       id === "fkAddBtn" ||
       id === "fkBuyBtn" ||
-      /addToCart|buyNow|toggleWish|wish/i.test(oc) ||
+      /addToCart|buyNow|toggleWish|wish|cart/i.test(oc) ||
       /add to cart|buy now/.test(txt) ||
       (btn.closest("#productGrid") && (cls.includes("wish") || ["♡", "♥", "❤", "🤍", "❤️"].includes(txt)));
 
