@@ -867,3 +867,15 @@ if (openWishBtn && wishModal) {
   overlay.addEventListener('click', () => wishModal.classList.remove('open'));
 }
 updateWishBadge();
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("button, a, [data-track]");
+  if (!el) return;
+  const label = (el.dataset.track || el.innerText || el.getAttribute("aria-label") || el.id || "button").trim().slice(0, 60);
+  const payload = JSON.stringify({ event: "click", label, path: location.pathname });
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon("/api/track", new Blob([payload], { type: "application/json" }));
+  } else {
+    fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true }).catch(() => {});
+  }
+});

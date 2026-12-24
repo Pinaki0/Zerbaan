@@ -368,6 +368,13 @@ app.get('/api/orders/:orderId', (req, res) => {
   res.json(order);
 });
 
+app.use(require("express").json());
+app.post("/api/track", (req, res) => {
+  const { event = "click", label = "", path = "/" } = req.body || {};
+  console.log("[CLICK] " + new Date().toISOString() + " event=" + event + " label=" + String(label).slice(0, 60) + " path=" + String(path).slice(0, 60));
+  res.status(204).end();
+});
+
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`⚡ Zerbaan Store running at http://localhost:${PORT}`);
 });
