@@ -9,6 +9,7 @@
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^4.19.2",
+    "mongodb": "^8.0.0",
     "razorpay": "^2.9.9"
   }
 }

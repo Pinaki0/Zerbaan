@@ -1,3 +1,4 @@
+const { initMongoSync } = require("./mongoSync");
 require('dotenv').config();
 const express = require('express');
 const crypto = require('crypto');
@@ -429,6 +430,13 @@ app.post("/api/razorpay/verify", (req, res) => {
   res.status(400).json({ verified: false, error: "Invalid signature" });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
+initMongoSync()
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => {
   console.log(`⚡ Zerbaan Store running at http://localhost:${PORT}`);
 });
+  })
+  .catch((err) => {
+    console.error("MongoDB startup error:", err.message);
+    process.exit(1);
+  });
