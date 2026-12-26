@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const express = require("express");
+const { getDB } = require("./db");
 
 const DATA_DIR = path.join(__dirname, "data");
 const STORE_FILE = path.join(DATA_DIR, "store.json");
@@ -45,8 +46,21 @@ module.exports = function registerAdminRoutes(app) {
     if (imageDataUrl && imageDataUrl.startsWith("data:image/")) {
       const m = imageDataUrl.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
       if (m) {
-        const fn = `prod-${Date.now()}.${m[1] === "jpeg" ? "jpg" : m[1]}`;
-        fs.writeFileSync(path.join(UPLOAD_DIR, fn), Buffer.from(m[2], "base64"));
+        const ext = m[1] === "jpeg" ? "jpg" : m[1];
+        const fn = `prod-${Date.now()}.${ext}`;
+        const base64Data = m[2];
+        const contentType = `image/${m[1]}`;
+        fs.writeFileSync(path.join(UPLOAD_DIR, fn), Buffer.from(base64Data, "base64"));
+        try {
+          const db = getDB();
+          db.collection("uploads")
+            .updateOne(
+              { filename: fn },
+              { $set: { filename: fn, contentType, data: base64Data, updatedAt: new Date() } },
+              { upsert: true }
+            )
+            .catch((err) => console.error("Mongo upload sync error:", err.message));
+        } catch (_) {}
         imageUrl = `/uploads/${fn}`;
       }
     }
@@ -67,10 +81,25 @@ module.exports = function registerAdminRoutes(app) {
   require("fs").mkdirSync(upDir, { recursive: true });
   incoming.forEach((d, i) => {
     if (typeof d === "string" && /^data:image\//.test(d)) {
-      const ext = (d.match(/^data:image\/(\w+);/) || [,"jpg"])[1].replace("jpeg","jpg");
-      const name = "prod-" + Date.now() + "-" + i + "." + ext;
-      require("fs").writeFileSync(require("path").join(upDir, name), Buffer.from(d.split(",")[1], "base64"));
-      images.push("/uploads/" + name);
+      const match = d.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+      if (match) {
+        const ext = match[1] === "jpeg" ? "jpg" : match[1];
+        const name = "prod-" + Date.now() + "-" + i + "." + ext;
+        const base64Data = match[2];
+        const contentType = `image/${match[1]}`;
+        require("fs").writeFileSync(require("path").join(upDir, name), Buffer.from(base64Data, "base64"));
+        try {
+          const db = getDB();
+          db.collection("uploads")
+            .updateOne(
+              { filename: name },
+              { $set: { filename: name, contentType, data: base64Data, updatedAt: new Date() } },
+              { upsert: true }
+            )
+            .catch((err) => console.error("Mongo upload sync error:", err.message));
+        } catch (_) {}
+        images.push("/uploads/" + name);
+      }
     }
   });
   let imageUrl = images[0] || cur.imageUrl || "";
@@ -96,11 +125,17 @@ app.delete("/api/admin/products/:id", requireAdmin, (req, res) => {
   });
 
   function enrichWithBuyerDetails(itemOrOrder) {
-    const buyer = itemOrOrder.customer || {
-      name: itemOrOrder.buyerName || "—",
+    const buyer = itemOrOrder.buyer || itemOrOrder.customer || {
+      name: itemOrOrder.buyerName || itemOrOrder.name || "—",
       phone: itemOrOrder.phone || itemOrOrder.buyerPhone || "—",
-      address: itemOrOrder.address || itemOrOrder.buyerAddress || "—"
+      address: itemOrOrder.address || itemOrOrder.buyerAddress || itemOrOrder.street || "—",
+      city: itemOrOrder.city || "—",
+      state: itemOrOrder.state || "—",
+      pincode: itemOrOrder.pincode || itemOrOrder.postalCode || "—",
+      country: itemOrOrder.country || "—"
     };
+    const orderId = itemOrOrder.orderId || itemOrOrder.id || "";
+    const payment = itemOrOrder.payment || itemOrOrder.paymentDetails || itemOrOrder.paymentMethod || null;
     const items = (itemOrOrder.items || []).map(item => ({
       ...item,
       buyerName: item.buyerName || buyer.name || "—",
@@ -108,16 +143,61 @@ app.delete("/api/admin/products/:id", requireAdmin, (req, res) => {
       buyerAddress: item.buyerAddress || buyer.address || "—",
       buyer: item.buyer || buyer
     }));
-    return { ...itemOrOrder, customer: buyer, items };
+    return { ...itemOrOrder, orderId, payment, buyer, customer: buyer, items };
   }
 
   app.get("/api/admin/orders", requireAdmin, (req, res) => {
     const store = readStore();
-    res.json({ orders: (store.orders || []).map(enrichWithBuyerDetails) });
+    const products = store.products || [];
+    const orders = (store.orders || []).map(order => {
+      const enriched = enrichWithBuyerDetails(order);
+      if (Array.isArray(enriched.items)) {
+        enriched.items = enriched.items.map(item => {
+          const product = products.find(p =>
+            (item.productId && String(p.id) === String(item.productId)) ||
+            (item.id && String(p.id) === String(item.id)) ||
+            (item.title && (p.title === item.title || p.title === item.name)) ||
+            (item.name && (p.title === item.name || p.title === item.title))
+          );
+          const img = product ? (product.imageUrl || (Array.isArray(product.images) && product.images[0]) || "") : (item.image || item.imageUrl || "");
+          const images = product ? (product.images || (product.imageUrl ? [product.imageUrl] : [])) : (item.images || (item.image ? [item.image] : []));
+          const productDetails = product ? {
+            id: product.id,
+            title: product.title,
+            description: product.description,
+            category: product.category,
+            price: product.price,
+            sizes: product.sizes || product.variants || [],
+            image: img,
+            images: images,
+            stock: product.stock,
+            createdAt: product.createdAt
+          } : (item.productDetails || {
+            title: item.title || item.name || "",
+            price: item.price || 0,
+            category: item.category || "",
+            description: item.description || "",
+            sizes: item.sizes || item.variants || [],
+            image: img,
+            images: images
+          });
+          return {
+            ...item,
+            image: item.image || img,
+            imageUrl: item.imageUrl || img,
+            images: item.images || images,
+            productDetails
+          };
+        });
+      }
+      return enriched;
+    });
+    res.json({ orders });
   });
   app.patch("/api/admin/orders/:id", requireAdmin, express.json({ limit: "25mb" }), (req, res) => {
     const store = readStore();
-    const o = store.orders.find(x => String(x.id || x.orderId) === String(req.params.id));
+    const id = req.params.id;
+    const o = (store.orders || []).find(o => o.orderId === id || String(o.id) === String(id));
     if (!o) return res.status(404).json({ error: "Order not found" });
     o.status = req.body.status || o.status;
     Object.assign(o, enrichWithBuyerDetails(o));

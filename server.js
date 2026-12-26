@@ -12,9 +12,20 @@ app.get('/health', (req, res) => {
   res.status(200).send('ok');
 });
 
-const ORDERS_FILE = path.join(__dirname, 'orders.json');
 const USERS_FILE = path.join(__dirname, 'users.json');
 const SESSIONS_FILE = path.join(__dirname, 'sessions.json');
+const STORE_FILE = path.join(__dirname, 'data', 'store.json');
+
+function readStore() {
+  if (!fs.existsSync(STORE_FILE)) {
+    return { products: [], orders: [], buyers: [], returns: [] };
+  }
+  try { return JSON.parse(fs.readFileSync(STORE_FILE, 'utf8')); } catch { return { products: [], orders: [], buyers: [], returns: [] }; }
+}
+function writeStore(data) {
+  fs.mkdirSync(path.dirname(STORE_FILE), { recursive: true });
+  fs.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2));
+}
 
 app.use(express.json({ limit: "25mb" }));
 app.use((req, res, next) => {
@@ -26,6 +37,26 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/uploads/:filename', async (req, res) => {
+  const filename = path.basename(req.params.filename);
+  try {
+    const { getDB } = require('./db');
+    const db = getDB();
+    const doc = await db.collection('uploads').findOne({ filename });
+    if (doc && doc.data) {
+      res.setHeader('Content-Type', doc.contentType || 'image/jpeg');
+      return res.send(Buffer.from(doc.data, 'base64'));
+    }
+  } catch (err) {
+    console.error('Error serving upload from Mongo:', err.message);
+  }
+  const localPath = path.join(__dirname, 'public', 'uploads', filename);
+  if (fs.existsSync(localPath)) {
+    return res.sendFile(localPath);
+  }
+  res.status(404).json({ error: 'Image not found' });
+});
 
 const products = [
   {
@@ -388,22 +419,40 @@ app.post('/api/payment/process', (req, res) => {
     createdAt: new Date().toISOString()
   };
 
-  const orders = readJson(ORDERS_FILE, []);
-  orders.unshift(newOrder);
-  writeJson(ORDERS_FILE, orders);
+  const store = readStore();
+  if (!Array.isArray(store.orders)) store.orders = [];
+  if (!Array.isArray(store.buyers)) store.buyers = [];
+  store.orders.unshift(newOrder);
+
+  const existingBuyerIdx = store.buyers.findIndex(b => String(b.phone) === String(user.phone) || String(b.phone) === String(addr.phone));
+  const buyerEntry = {
+    name: addr.name,
+    phone: addr.phone,
+    email: user.email || '',
+    address: `${addr.line}, Pincode: ${addr.pincode} (${addr.label})`,
+    lastOrderAt: new Date().toISOString()
+  };
+  if (existingBuyerIdx >= 0) {
+    store.buyers[existingBuyerIdx] = { ...store.buyers[existingBuyerIdx], ...buyerEntry };
+  } else {
+    store.buyers.unshift({ id: 'BUYER-' + Date.now(), ...buyerEntry, createdAt: new Date().toISOString() });
+  }
+  writeStore(store);
   res.status(201).json({ success: true, order: newOrder });
 });
 
 app.get('/api/orders', (req, res) => {
   const user = getAuthUser(req);
-  const all = readJson(ORDERS_FILE, []);
+  const store = readStore();
+  const all = store.orders || [];
   if (!user) return res.json([]);
   res.json(all.filter(o => o.userPhone === user.phone || o.customer?.phone?.endsWith(user.phone)));
 });
 
 app.get('/api/orders/:orderId', (req, res) => {
   const id = req.params.orderId.trim().toUpperCase();
-  const order = readJson(ORDERS_FILE, []).find(o => o.orderId === id);
+  const store = readStore();
+  const order = (store.orders || []).find(o => o.orderId === id);
   if (!order) return res.status(404).json({ error: 'Order not found. Check your Order ID.' });
   res.json(order);
 });
