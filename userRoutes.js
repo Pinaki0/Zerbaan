@@ -106,6 +106,47 @@ module.exports = function registerUserRoutes(app) {
     res.json({ orders });
   });
 
+  // Create return with buyer details (name, phone, address) linked to each product (name, qty, price, image)
+  app.post("/api/user/returns", express.json(), (req, res) => {
+    const user = getUser(req);
+    if (!user) return res.status(401).json({ error: "Login required" });
+    const store = readStore();
+    store.returns = store.returns || [];
+    const { orderId, items } = req.body || {};
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: "Items required for return" });
+    }
+    const defaultAddr = (user.addresses && user.addresses[0]) ? `${user.addresses[0].addressLine || user.addresses[0].line || ''}, ${user.addresses[0].city || ''} ${user.addresses[0].pincode || ''}` : "";
+    const buyerDetails = {
+      name: user.name || "Shopper",
+      phone: user.phone || "",
+      address: defaultAddr
+    };
+    const returnItems = items.map(item => ({
+      name: item.name || "Product",
+      qty: item.qty || 1,
+      price: item.price || 0,
+      image: item.image || "",
+      buyerName: buyerDetails.name,
+      buyerPhone: buyerDetails.phone,
+      buyerAddress: buyerDetails.address,
+      buyer: buyerDetails
+    }));
+    const newReturn = {
+      id: "ret_" + Date.now().toString(36),
+      orderId: orderId || "",
+      userId: user.id,
+      phone: user.phone,
+      status: "Requested",
+      customer: buyerDetails,
+      items: returnItems,
+      createdAt: new Date().toISOString()
+    };
+    store.returns.unshift(newReturn);
+    writeStore(store);
+    res.status(201).json({ ok: true, return: newReturn });
+  });
+
   app.post("/api/auth/logout", (req, res) => {
     const token = (req.headers.authorization || "").replace("Bearer ", "");
     userSessions.delete(token);

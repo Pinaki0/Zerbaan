@@ -1,6 +1,22 @@
 {
   "products": [
     {
+      "id": "my2mew91",
+      "title": "Test",
+      "price": 1,
+      "category": "General",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "stock": 10,
+      "description": "",
+      "imageUrl": "",
+      "createdAt": "2026-12-25T06:39:48.421Z"
+    },
+    {
       "id": "my1sqzka",
       "title": "Leather Jacket Black",
       "price": 4500,

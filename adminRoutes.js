@@ -95,23 +95,47 @@ app.delete("/api/admin/products/:id", requireAdmin, (req, res) => {
     res.json({ ok: true });
   });
 
-  app.get("/api/admin/orders", requireAdmin, (req, res) => res.json({ orders: readStore().orders }));
+  function enrichWithBuyerDetails(itemOrOrder) {
+    const buyer = itemOrOrder.customer || {
+      name: itemOrOrder.buyerName || "—",
+      phone: itemOrOrder.phone || itemOrOrder.buyerPhone || "—",
+      address: itemOrOrder.address || itemOrOrder.buyerAddress || "—"
+    };
+    const items = (itemOrOrder.items || []).map(item => ({
+      ...item,
+      buyerName: item.buyerName || buyer.name || "—",
+      buyerPhone: item.buyerPhone || buyer.phone || "—",
+      buyerAddress: item.buyerAddress || buyer.address || "—",
+      buyer: item.buyer || buyer
+    }));
+    return { ...itemOrOrder, customer: buyer, items };
+  }
+
+  app.get("/api/admin/orders", requireAdmin, (req, res) => {
+    const store = readStore();
+    res.json({ orders: (store.orders || []).map(enrichWithBuyerDetails) });
+  });
   app.patch("/api/admin/orders/:id", requireAdmin, express.json({ limit: "25mb" }), (req, res) => {
     const store = readStore();
-    const o = store.orders.find(x => x.id === req.params.id);
+    const o = store.orders.find(x => String(x.id || x.orderId) === String(req.params.id));
     if (!o) return res.status(404).json({ error: "Order not found" });
     o.status = req.body.status || o.status;
+    Object.assign(o, enrichWithBuyerDetails(o));
     writeStore(store);
     res.json({ ok: true, order: o });
   });
 
   app.get("/api/admin/buyers", requireAdmin, (req, res) => res.json({ buyers: readStore().buyers }));
-  app.get("/api/admin/returns", requireAdmin, (req, res) => res.json({ returns: readStore().returns }));
+  app.get("/api/admin/returns", requireAdmin, (req, res) => {
+    const store = readStore();
+    res.json({ returns: (store.returns || []).map(enrichWithBuyerDetails) });
+  });
   app.patch("/api/admin/returns/:id", requireAdmin, express.json({ limit: "25mb" }), (req, res) => {
     const store = readStore();
-    const r = store.returns.find(x => x.id === req.params.id);
+    const r = store.returns.find(x => String(x.id) === String(req.params.id));
     if (!r) return res.status(404).json({ error: "Return not found" });
     r.status = req.body.status || r.status;
+    Object.assign(r, enrichWithBuyerDetails(r));
     writeStore(store);
     res.json({ ok: true, return: r });
   });

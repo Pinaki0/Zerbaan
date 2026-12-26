@@ -175,7 +175,38 @@ async function loadOrders() {
   const { orders } = await api("/api/admin/orders");
   const el = document.getElementById("ordersList");
   if (!orders.length) return el.innerHTML = "<p class='muted'>No orders yet.</p>";
-  el.innerHTML = orders.map(o => `<div class="item"><div><strong>Order #${o.id}</strong> — ₹${o.total||0} <span class="badge">${o.status}</span></div><div class="muted">${o.buyerName||"—"} (${o.phone||"—"}) • ${o.address||""}</div><select onchange="updateOrder('${o.id}',this.value)">${["Pending","Packed","Shipped","Delivered","Cancelled"].map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></div>`).join("");
+  el.innerHTML = orders.map(o => {
+    const items = (o.items && o.items.length ? o.items : [o]);
+    const itemsHtml = items.map(item => {
+      const bName = item.buyerName || o.buyerName || (typeof item.buyer === 'string' ? item.buyer : item.buyer?.name) || (typeof o.buyer === 'string' ? o.buyer : o.buyer?.name) || "—";
+      const bPhone = item.buyerPhone || o.phone || o.buyerPhone || item.buyer?.phone || o.buyer?.phone || "—";
+      const bAddr = item.buyerAddress || o.address || o.buyerAddress || item.buyer?.address || o.buyer?.address || "";
+      const pName = item.title || item.name || o.title || o.productName || "Product";
+      const pQty = item.quantity || item.qty || o.quantity || 1;
+      const pPrice = item.price || o.price || o.total || 0;
+      const pImg = item.imageUrl || item.image || o.imageUrl || o.image || "";
+      return `
+        <div class="row" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #334155;">
+          ${pImg ? `<img src="${pImg}">` : `<img src="">`}
+          <div style="flex:1;">
+            <div><strong>${pName}</strong> <span class="badge">Qty: ${pQty}</span> <span class="badge">₹${pPrice}</span></div>
+            <div class="muted">Buyer: <strong>${bName}</strong> (${bPhone})</div>
+            ${bAddr ? `<div class="muted">Address: ${bAddr}</div>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="item">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
+          <div><strong>Order #${o.id}</strong> — ₹${o.total||0} <span class="badge">${o.status}</span></div>
+          <select style="width:auto; margin:0;" onchange="updateOrder('${o.id}',this.value)">${["Pending","Packed","Shipped","Delivered","Cancelled"].map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select>
+        </div>
+        ${itemsHtml}
+      </div>
+    `;
+  }).join("");
 }
 async function updateOrder(id, status) { await api("/api/admin/orders/" + id, { method: "PATCH", body: JSON.stringify({ status }) }); loadOrders(); }
 async function loadBuyers() {
@@ -188,7 +219,39 @@ async function loadReturns() {
   const { returns } = await api("/api/admin/returns");
   const el = document.getElementById("returnsList");
   if (!returns.length) return el.innerHTML = "<p class='muted'>No return requests yet.</p>";
-  el.innerHTML = returns.map(r => `<div class="item"><div><strong>Return #${r.id}</strong> (Order #${r.orderId||"—"}) <span class="badge">${r.status}</span></div><div class="muted">Reason: ${r.reason||"—"}</div><select onchange="updateReturn('${r.id}',this.value)">${["Requested","Approved","Item Received","Refunded","Rejected"].map(s=>`<option value="${s}" ${r.status===s?"selected":""}>${s}</option>`).join("")}</select></div>`).join("");
+  el.innerHTML = returns.map(r => {
+    const items = (r.items && r.items.length ? r.items : (r.item ? [r.item] : [r]));
+    const itemsHtml = items.map(item => {
+      const bName = item.buyerName || r.buyerName || (typeof item.buyer === 'string' ? item.buyer : item.buyer?.name) || (typeof r.buyer === 'string' ? r.buyer : r.buyer?.name) || "—";
+      const bPhone = item.buyerPhone || r.phone || r.buyerPhone || item.buyer?.phone || r.buyer?.phone || "—";
+      const bAddr = item.buyerAddress || r.address || r.buyerAddress || item.buyer?.address || r.buyer?.address || "";
+      const pName = item.title || item.name || r.title || r.name || r.productName || "Returned Product";
+      const pQty = item.quantity || item.qty || r.quantity || 1;
+      const pPrice = item.price || r.price || 0;
+      const pImg = item.imageUrl || item.image || r.imageUrl || r.image || "";
+      return `
+        <div class="row" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #334155;">
+          ${pImg ? `<img src="${pImg}">` : `<img src="">`}
+          <div style="flex:1;">
+            <div><strong>${pName}</strong> <span class="badge">Qty: ${pQty}</span> <span class="badge">₹${pPrice}</span></div>
+            <div class="muted">Buyer: <strong>${bName}</strong> (${bPhone})</div>
+            ${bAddr ? `<div class="muted">Address: ${bAddr}</div>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="item">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
+          <div><strong>Return #${r.id}</strong> (Order #${r.orderId||"—"}) <span class="badge">${r.status}</span></div>
+          <select style="width:auto; margin:0;" onchange="updateReturn('${r.id}',this.value)">${["Requested","Approved","Item Received","Refunded","Rejected"].map(s=>`<option value="${s}" ${r.status===s?"selected":""}>${s}</option>`).join("")}</select>
+        </div>
+        <div class="muted" style="margin-bottom: 6px;">Reason: ${r.reason||"—"}</div>
+        ${itemsHtml}
+      </div>
+    `;
+  }).join("");
 }
 async function updateReturn(id, status) { await api("/api/admin/returns/" + id, { method: "PATCH", body: JSON.stringify({ status }) }); loadReturns(); }
 if (token) enterDash();

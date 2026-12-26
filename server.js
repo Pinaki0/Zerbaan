@@ -167,6 +167,7 @@ function calculateCart(items, promoCode) {
       size: item.size || (Array.isArray(product.sizes) && product.sizes[0]) || "Standard",
       qty: item.qty,
       price: Number(product.price) || 0,
+      image: product.imageUrl || product.image || "",
       lineTotal
     });
   }
@@ -351,6 +352,20 @@ app.post('/api/payment/process', (req, res) => {
     return res.status(400).json({ error: 'Enter your 12-digit UPI UTR / Transaction ID after paying.' });
   }
 
+  const buyerDetails = {
+    name: addr.name,
+    phone: addr.phone,
+    address: `${addr.line}, Pincode: ${addr.pincode} (${addr.label})`
+  };
+  const orderItemsWithBuyer = calc.orderItems.map(item => ({
+    ...item,
+    image: item.image || "",
+    buyerName: buyerDetails.name,
+    buyerPhone: buyerDetails.phone,
+    buyerAddress: buyerDetails.address,
+    buyer: buyerDetails
+  }));
+
   const newOrder = {
     orderId: 'ZRB-' + Math.floor(100000 + Math.random() * 900000),
     userPhone: user.phone,
@@ -364,7 +379,7 @@ app.post('/api/payment/process', (req, res) => {
       email: user.email || '',
       address: `${addr.line}, Pincode: ${addr.pincode} (${addr.label})`
     },
-    items: calc.orderItems,
+    items: orderItemsWithBuyer,
     subtotal: calc.subtotal,
     discountCode: calc.discountCode,
     discountAmount: calc.discountAmount,
