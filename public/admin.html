@@ -211,11 +211,13 @@ async function loadOrders() {
     }).join("");
 
     const orderId = o.orderId || o.id;
+    const rawStatus = o.paymentStatus || o.status || "Pending";
+    const displayStatus = (typeof rawStatus === 'string' && rawStatus.toLowerCase().includes("verifying utr")) ? "Razorpay Paid" : rawStatus;
     return `
       <div class="item">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
-          <div><strong>Order #${orderId}</strong> — ₹${o.total||0} <span class="badge">${o.status}</span></div>
-          <select style="width:auto; margin:0;" onchange="updateOrder('${orderId}',this.value)">${["Pending","Packed","Shipped","Delivered","Cancelled"].map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select>
+          <div><strong>Order #${orderId}</strong> — ₹${o.total||0} <span class="badge">${displayStatus}</span></div>
+          <select style="width:auto; margin:0;" onchange="updateOrder('${orderId}',this.value)">${["Pending","Confirmed","Shipped","Delivered","Cancelled"].map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select>
         </div>
         ${itemsHtml}
       </div>
@@ -258,8 +260,9 @@ function showOrderItemModal(oIdx, iIdx) {
   
   const payment = order.payment || order.paymentDetails || {};
   const paymentMethod = payment.method || payment.provider || order.paymentMethod || order.paymentProvider || "Online / COD";
-  const paymentId = payment.id || payment.paymentId || payment.utr || order.paymentId || order.utr || order.razorpay_payment_id || "—";
-  const status = order.status || "Pending";
+  const paymentId = order.razorpayPaymentId || order.paymentId || "—";
+  const rawStatus = order.paymentStatus || order.status || "Pending";
+  const status = (typeof rawStatus === 'string' && rawStatus.toLowerCase().includes("verifying utr")) ? "Razorpay Paid" : rawStatus;
   
   let modalEl = document.getElementById("orderModal");
   if (!modalEl) {
@@ -315,7 +318,7 @@ function showOrderItemModal(oIdx, iIdx) {
             <div><strong>Order ID:</strong> #${orderId}</div>
             <div><strong>Order Date:</strong> ${orderDate}</div>
             <div><strong>Payment Method:</strong> ${paymentMethod}</div>
-            <div><strong>Payment Reference / UTR:</strong> ${paymentId}</div>
+            <div><strong>Razorpay Payment ID:</strong> ${paymentId}</div>
             <div><strong>Current Status:</strong> <span class="badge">${status}</span></div>
           </div>
         </div>
